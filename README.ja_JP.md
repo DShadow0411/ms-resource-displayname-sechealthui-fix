@@ -4,6 +4,12 @@
 
 著者：若葉 睦
 
+本書は、Windows 10 から Windows 11 へのアップグレード後、スタートメニューに
+「Windows セキュリティ」が重複して表示され、その項目名が
+`ms-resource:DisplayName`
+（`Microsoft.Windows.SecHealthUI_cw5n1h2txyewy!SecHealthUI`）となる問題の
+対処法である。この状態では `Remove-AppxPackage` がエラー `0x80070032` で失敗する。
+
 ## 症状
 
 Windows 10 から Windows 11 へのアップグレード後、スタートメニューに

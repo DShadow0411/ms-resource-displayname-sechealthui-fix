@@ -4,6 +4,11 @@ English | [繁體中文](README.zh_TW.md) | [日本語](README.ja_JP.md)
 
 Author: Wakaba Mutsumi
 
+Fix for a duplicate "Windows Security" entry in the Windows 11 Start menu
+after upgrading from Windows 10, displayed as `ms-resource:DisplayName`
+(`Microsoft.Windows.SecHealthUI_cw5n1h2txyewy!SecHealthUI`), where
+`Remove-AppxPackage` fails with error `0x80070032`.
+
 ## Symptoms
 
 After an upgrade from Windows 10 to Windows 11, an additional system app

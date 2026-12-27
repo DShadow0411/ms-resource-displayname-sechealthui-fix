@@ -4,6 +4,11 @@
 
 作者：若葉 睦
 
+本文件處理 Windows 10 升級至 Windows 11 後，開始功能表出現重複的
+「Windows 安全性」項目並顯示為 `ms-resource:DisplayName`
+（`Microsoft.Windows.SecHealthUI_cw5n1h2txyewy!SecHealthUI`）的問題；
+此時 `Remove-AppxPackage` 會以錯誤 `0x80070032` 失敗。
+
 ## 症狀
 
 Windows 10 升級至 Windows 11 後，開始功能表出現名稱為
