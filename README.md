@@ -1,5 +1,7 @@
 # 修復開始功能表殘留的 ms-resource:DisplayName（舊版 Windows 安全性）
 
+繁體中文 | [English](README.en.md) | [日本語](README.ja.md)
+
 作者：若葉 睦
 
 ## 症狀
