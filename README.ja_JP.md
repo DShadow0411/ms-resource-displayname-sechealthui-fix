@@ -42,7 +42,7 @@ ms-resource:DisplayName Microsoft.Windows.SecHealthUI_cw5n1h2txyewy!SecHealthUI
 
 ```powershell
 Get-AppxPackage Microsoft.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
-Get-StartApps | Where-Object Name -match '安全性|Security'
+Get-StartApps | Where-Object Name -match 'セキュリティ'
 Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
 ```
 
@@ -120,7 +120,7 @@ Remove-AppxPackage -AllUsers -Package 'Microsoft.Windows.SecHealthUI_10.0.19041.
 ### 4. 検証とクリーンアップ
 
 ```powershell
-Get-StartApps | Where-Object Name -match '安全性|ms-resource'
+Get-StartApps | Where-Object Name -match 'セキュリティ|ms-resource'
 Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI
 Remove-Item 'C:\Windows\SystemApps\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy' -Recurse -Force -ErrorAction SilentlyContinue
 ```

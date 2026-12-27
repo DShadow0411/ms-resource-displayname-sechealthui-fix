@@ -41,7 +41,7 @@ app is present and functional:
 
 ```powershell
 Get-AppxPackage Microsoft.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
-Get-StartApps | Where-Object Name -match '安全性|Security'
+Get-StartApps | Where-Object Name -match 'Security'
 Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
 ```
 
@@ -119,7 +119,7 @@ Remove-AppxPackage -AllUsers -Package 'Microsoft.Windows.SecHealthUI_10.0.19041.
 ### 4. Verification and cleanup
 
 ```powershell
-Get-StartApps | Where-Object Name -match '安全性|ms-resource'
+Get-StartApps | Where-Object Name -match 'Security|ms-resource'
 Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI
 Remove-Item 'C:\Windows\SystemApps\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy' -Recurse -Force -ErrorAction SilentlyContinue
 ```
