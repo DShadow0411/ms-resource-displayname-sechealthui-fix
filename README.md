@@ -1,21 +1,22 @@
-# 修復開始功能表殘留的 ms-resource:DisplayName（舊版 Windows 安全性）
+# Fixing the leftover `ms-resource:DisplayName` in the Start menu (old Windows Security)
 
-繁體中文 | [English](README.en.md) | [日本語](README.ja.md)
+English | [繁體中文](README.zh_TW.md) | [日本語](README.ja_JP.md)
 
-作者：若葉 睦
+Author: Wakaba Mutsumi
 
-## 症狀
+## Symptoms
 
-Windows 10 升級至 Windows 11 後，開始功能表出現名稱為
-`ms-resource:DisplayName` 的系統 App，安裝更新後仍未消失。
+After an upgrade from Windows 10 to Windows 11, an additional system app
+named `ms-resource:DisplayName` remains in the Start menu.
+Installing updates does not remove it.
 
-執行下列指令確認其 AppID：
+Run the following command to check its AppID:
 
 ```powershell
 Get-StartApps | Where-Object Name -like 'ms-resource*'
 ```
 
-結果如下時：
+If the output is as follows:
 
 ```text
 Name                    AppID
@@ -23,13 +24,15 @@ Name                    AppID
 ms-resource:DisplayName Microsoft.Windows.SecHealthUI_cw5n1h2txyewy!SecHealthUI
 ```
 
-此項目為 Windows 10 舊版 Windows 安全性套件
-`Microsoft.Windows.SecHealthUI` 的註冊殘留。檔案已不存在，僅剩註冊紀錄，
-名稱資源無法載入，故顯示資源字串本身。
+the entry is a leftover registration of the Windows 10 Windows Security
+package, `Microsoft.Windows.SecHealthUI`. The files no longer exist;
+only the registration remains. The display-name resource therefore cannot
+be loaded, and the raw resource string is displayed instead.
 
-## 前提
+## Prerequisites
 
-移除舊版前，先確認新版 Windows 安全性正常存在：
+Before removing the old package, confirm that the new Windows Security
+app is present and functional:
 
 ```powershell
 Get-AppxPackage Microsoft.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
@@ -37,30 +40,33 @@ Get-StartApps | Where-Object Name -match '安全性|Security'
 Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
 ```
 
-符合下列狀態時，前提成立：
+The prerequisites are met when all of the following hold:
 
-- 新版 `Microsoft.SecHealthUI` 存在，InstallLocation 具有路徑，
-  開始功能表存在正常的「Windows 安全性」。
-- 舊版 `Microsoft.Windows.SecHealthUI` 的 InstallLocation 為空，
-  版本為 `10.0.19041.1023` 一類的 Windows 10 版本。
-- `C:\Windows\SystemApps\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy`
-  資料夾不存在。
+- The new `Microsoft.SecHealthUI` exists, its InstallLocation is set,
+  and a normal "Windows Security" entry is present in the Start menu.
+- The old `Microsoft.Windows.SecHealthUI` has an empty InstallLocation
+  and a Windows 10 version such as `10.0.19041.1023`.
+- The folder `C:\Windows\SystemApps\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy`
+  does not exist.
 
-不符合上述狀態時，不要執行以下步驟。以下步驟須在系統管理員 PowerShell 中執行。
-舊套件完整名稱以實際查得者為準，以下以
-`Microsoft.Windows.SecHealthUI_10.0.19041.1023_neutral__cw5n1h2txyewy` 為例。
+If these conditions do not hold, do not proceed. The steps below require
+an administrator PowerShell. Use the old package's full name as found on
+the system; the examples below use
+`Microsoft.Windows.SecHealthUI_10.0.19041.1023_neutral__cw5n1h2txyewy`.
 
-直接執行 `Remove-AppxPackage` 將失敗，錯誤為 `0x80070032`。
-該套件為不可移除的系統套件；解除限制後，仍會因檔案不存在、
-無法讀取 `resources.pri` 而失敗。因此須先完成標記與解除限制，
-再重建缺失的資料夾與檔案，移除程序始能完成。
+Direct removal with `Remove-AppxPackage` fails with error `0x80070032`,
+because the package is a system package marked non-removable. After that
+restriction is removed, removal still fails because the files are missing
+and `resources.pri` cannot be read. Marking, unlocking, and reconstruction
+of the missing folder and files are therefore required before removal
+can complete.
 
-## 步驟
+## Steps
 
-### 1. 備份登錄，並將舊套件標記為 EndOfLife / Deprovisioned
+### 1. Back up the registry and mark the old package as EndOfLife / Deprovisioned
 
-EndOfLife 標記須同時建立完整套件名稱與 family name 兩種。
-僅建立一種時，移除將遭政策封鎖。
+EndOfLife entries must be created under both the full package name and
+the family name. If only one is created, policy blocks the removal.
 
 ```powershell
 $old = 'Microsoft.Windows.SecHealthUI_10.0.19041.1023_neutral__cw5n1h2txyewy'
@@ -75,10 +81,11 @@ foreach ($sid in $sids) {
 }
 ```
 
-### 2. 重建舊套件的資料夾與檔案
+### 2. Reconstruct the old package folder and files
 
-使用新版套件的 `resources.pri`、Assets 與執行檔，
-並將 manifest 改為舊套件的身分。移除程序須讀取這些檔案始能執行。
+Copy `resources.pri`, the Assets folder, and the executable from the new
+package, and modify the manifest to identify as the old package.
+The removal process requires these files to be readable.
 
 ```powershell
 $src = (Get-AppxPackage Microsoft.SecHealthUI).InstallLocation
@@ -94,17 +101,17 @@ $m.Package.Identity.ProcessorArchitecture = 'neutral'
 $m.Save("$dst\AppxManifest.xml")
 ```
 
-執行此步驟後，該項目名稱將恢復為「Windows 安全性」，與新版重複。
-此為預期狀態，繼續執行下一步驟。
+After this step, the entry name reverts to "Windows Security" and
+duplicates the new entry. This is expected. Proceed to the next step.
 
-### 3. 解除不可移除政策並移除舊套件
+### 3. Remove the non-removable policy and uninstall the old package
 
 ```powershell
 DISM /Online /Set-NonRemovableAppPolicy /PackageFamily:Microsoft.Windows.SecHealthUI_cw5n1h2txyewy /NonRemovable:0
 Remove-AppxPackage -AllUsers -Package 'Microsoft.Windows.SecHealthUI_10.0.19041.1023_neutral__cw5n1h2txyewy'
 ```
 
-### 4. 驗證與清理
+### 4. Verification and cleanup
 
 ```powershell
 Get-StartApps | Where-Object Name -match '安全性|ms-resource'
@@ -112,17 +119,19 @@ Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI
 Remove-Item 'C:\Windows\SystemApps\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy' -Recurse -Force -ErrorAction SilentlyContinue
 ```
 
-成功時應符合下列狀態：
+Removal is successful when the following hold:
 
-- 開始功能表僅剩一個「Windows 安全性」，
-  AppID 是 `Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI`。
-- `Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI` 沒有輸出。
-- 桌面上的 `AppxAllUserStore-backup.reg` 保留數日，確認無異常後再刪除。
+- A single "Windows Security" entry remains in the Start menu,
+  with AppID `Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI`.
+- `Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI` returns nothing.
+- Retain `AppxAllUserStore-backup.reg` on the desktop for several days;
+  delete it after confirming there are no adverse effects.
 
-## 注意
+## Notes
 
-- 僅移除舊版 `Microsoft.Windows.SecHealthUI`，
-  不要更動新版 `Microsoft.SecHealthUI`。Defender 本身不受影響。
-- 舊套件版本不同時，將 `$old` 與 manifest 的 Version 改為實際查得的版本。
-- 本步驟於 2026-12-27 在 Windows 11（映像版本 10.0.26300）實測成功；
-  其他版本未驗證。
+- Remove only the old `Microsoft.Windows.SecHealthUI`.
+  Do not modify the new `Microsoft.SecHealthUI`. Defender itself is unaffected.
+- If the old package version differs, set `$old` and the manifest
+  Version to the version found on the system.
+- These steps were verified on 2026-12-27 on Windows 11
+  (image version 10.0.26300). Other versions have not been tested.
