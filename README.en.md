@@ -6,17 +6,17 @@ Author: Wakaba Mutsumi
 
 ## Symptoms
 
-After upgrading from Windows 10 to Windows 11, an extra system app named
-`ms-resource:DisplayName` appears in the Start menu and never goes away,
-no matter how many updates you install.
+After an upgrade from Windows 10 to Windows 11, an additional system app
+named `ms-resource:DisplayName` remains in the Start menu.
+Installing updates does not remove it.
 
-Check its AppID:
+Run the following command to check its AppID:
 
 ```powershell
 Get-StartApps | Where-Object Name -like 'ms-resource*'
 ```
 
-If the result is:
+If the output is as follows:
 
 ```text
 Name                    AppID
@@ -24,15 +24,15 @@ Name                    AppID
 ms-resource:DisplayName Microsoft.Windows.SecHealthUI_cw5n1h2txyewy!SecHealthUI
 ```
 
-this is a leftover registration of the old Windows 10 Windows Security package,
-`Microsoft.Windows.SecHealthUI`. The files are already gone; only the
-registration remains, so the display-name resource cannot be loaded and the
-raw resource string is shown instead.
+the entry is a leftover registration of the Windows 10 Windows Security
+package, `Microsoft.Windows.SecHealthUI`. The files no longer exist;
+only the registration remains. The display-name resource therefore cannot
+be loaded, and the raw resource string is displayed instead.
 
 ## Prerequisites
 
-First confirm that the new Windows Security app exists and works, before
-removing the old one:
+Before removing the old package, confirm that the new Windows Security
+app is present and functional:
 
 ```powershell
 Get-AppxPackage Microsoft.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
@@ -40,32 +40,33 @@ Get-StartApps | Where-Object Name -match '安全性|Security'
 Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI | Select-Object PackageFullName, InstallLocation, Status
 ```
 
-The prerequisites are met when:
+The prerequisites are met when all of the following hold:
 
-- The new `Microsoft.SecHealthUI` exists, its InstallLocation has a path,
-  and the Start menu has a normal "Windows Security" entry.
-- The old `Microsoft.Windows.SecHealthUI` has an empty InstallLocation,
-  with a version similar to `10.0.19041.1023` (a Windows 10 version).
+- The new `Microsoft.SecHealthUI` exists, its InstallLocation is set,
+  and a normal "Windows Security" entry is present in the Start menu.
+- The old `Microsoft.Windows.SecHealthUI` has an empty InstallLocation
+  and a Windows 10 version such as `10.0.19041.1023`.
 - The folder `C:\Windows\SystemApps\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy`
   does not exist.
 
-If this does not match your system, do not follow these steps. The steps below
-require an administrator PowerShell. Use the old package's full name as found
-on your system; the examples below use
+If these conditions do not hold, do not proceed. The steps below require
+an administrator PowerShell. Use the old package's full name as found on
+the system; the examples below use
 `Microsoft.Windows.SecHealthUI_10.0.19041.1023_neutral__cw5n1h2txyewy`.
 
-Running `Remove-AppxPackage` directly fails with error `0x80070032`, because
-it is a system package marked non-removable; and after unlocking it, removal
-still fails because the files are missing and `resources.pri` cannot be read.
-So you first mark and unlock it, then fake the files back into place so the
-removal process can run to completion.
+Direct removal with `Remove-AppxPackage` fails with error `0x80070032`,
+because the package is a system package marked non-removable. After that
+restriction is removed, removal still fails because the files are missing
+and `resources.pri` cannot be read. Marking, unlocking, and reconstruction
+of the missing folder and files are therefore required before removal
+can complete.
 
 ## Steps
 
-### 1. Back up the registry, and mark the old package as EndOfLife / Deprovisioned
+### 1. Back up the registry and mark the old package as EndOfLife / Deprovisioned
 
-The EndOfLife marks must be created for both the full package name and the
-family name. With only one of them, removal is blocked by policy.
+EndOfLife entries must be created under both the full package name and
+the family name. If only one is created, policy blocks the removal.
 
 ```powershell
 $old = 'Microsoft.Windows.SecHealthUI_10.0.19041.1023_neutral__cw5n1h2txyewy'
@@ -80,11 +81,11 @@ foreach ($sid in $sids) {
 }
 ```
 
-### 2. Fake the old package's folder and files back into place
+### 2. Reconstruct the old package folder and files
 
-Borrow `resources.pri`, the Assets folder, and the executable from the new
-package, and rewrite the manifest to carry the old package's identity.
-The removal process needs to read these files before it will run.
+Copy `resources.pri`, the Assets folder, and the executable from the new
+package, and modify the manifest to identify as the old package.
+The removal process requires these files to be readable.
 
 ```powershell
 $src = (Get-AppxPackage Microsoft.SecHealthUI).InstallLocation
@@ -100,17 +101,17 @@ $m.Package.Identity.ProcessorArchitecture = 'neutral'
 $m.Save("$dst\AppxManifest.xml")
 ```
 
-After this step, the Start menu entry's name turns back into
-"Windows Security", duplicating the new one. That is expected; continue.
+After this step, the entry name reverts to "Windows Security" and
+duplicates the new entry. This is expected. Proceed to the next step.
 
-### 3. Unlock the non-removable policy and remove the old package
+### 3. Remove the non-removable policy and uninstall the old package
 
 ```powershell
 DISM /Online /Set-NonRemovableAppPolicy /PackageFamily:Microsoft.Windows.SecHealthUI_cw5n1h2txyewy /NonRemovable:0
 Remove-AppxPackage -AllUsers -Package 'Microsoft.Windows.SecHealthUI_10.0.19041.1023_neutral__cw5n1h2txyewy'
 ```
 
-### 4. Verify and clean up
+### 4. Verification and cleanup
 
 ```powershell
 Get-StartApps | Where-Object Name -match '安全性|ms-resource'
@@ -118,19 +119,19 @@ Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI
 Remove-Item 'C:\Windows\SystemApps\Microsoft.Windows.SecHealthUI_cw5n1h2txyewy' -Recurse -Force -ErrorAction SilentlyContinue
 ```
 
-Success looks like:
+Removal is successful when the following hold:
 
-- Only one "Windows Security" remains in the Start menu,
+- A single "Windows Security" entry remains in the Start menu,
   with AppID `Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI`.
 - `Get-AppxPackage -AllUsers Microsoft.Windows.SecHealthUI` returns nothing.
-- Keep `AppxAllUserStore-backup.reg` on your desktop for a few days,
-  then delete it if nothing breaks.
+- Retain `AppxAllUserStore-backup.reg` on the desktop for several days;
+  delete it after confirming there are no adverse effects.
 
 ## Notes
 
-- Only remove the old `Microsoft.Windows.SecHealthUI`.
-  Do not touch the new `Microsoft.SecHealthUI`; Defender itself is unaffected.
-- If your old package version differs, change `$old` and the manifest
-  Version to the version you found.
+- Remove only the old `Microsoft.Windows.SecHealthUI`.
+  Do not modify the new `Microsoft.SecHealthUI`. Defender itself is unaffected.
+- If the old package version differs, set `$old` and the manifest
+  Version to the version found on the system.
 - These steps were verified on 2026-12-27 on Windows 11
-  (image version 10.0.26300). Other versions are untested.
+  (image version 10.0.26300). Other versions have not been tested.
